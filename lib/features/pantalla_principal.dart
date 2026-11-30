@@ -1,33 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:porra_dam/features/clasificacion/clasificacion_screen.dart';
-import 'package:porra_dam/features/jornada/jornada_screen.dart';
-import 'package:porra_dam/features/resultados/resultados_screen.dart';
+import 'package:go_router/go_router.dart';
 import 'package:porra_dam/utils/fondo_pantalla.dart';
-import 'package:porra_dam/data/usuario_data.dart';
+import 'package:porra_dam/data/cargar_datos.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:porra_dam/features/resultados/puntos_provider.dart';
 
-class PantallaPrincipal extends StatefulWidget {
-  const new({super.key});
+class PantallaPrincipal extends StatelessWidget {
+  final Widget child;
+  const PantallaPrincipal({super.key, required this.child});
 
-  @override
-  State<PantallaPrincipal> createState() => _PantallaPrincipalState();
-}
+  static const _rutas = ['/jornada', '/resultados', '/clasificacion'];
 
-class _PantallaPrincipalState extends State<PantallaPrincipal> {
-
-  int _indiceSeleccionado = 0;
-
-  final List<Widget>_pantallas = [PantallaJornada(), PantallaResultados(), PantallaClasificacion()];
-
-  void _cambiar(int index) {
-    setState(() {
-      _indiceSeleccionado = index;
-    });
-  }
-  
-
-  
   @override
   Widget build(BuildContext context) {
+    final ruta = GoRouterState.of(context).matchedLocation;
+    final indice = _rutas.indexOf(ruta).clamp(0, _rutas.length - 1);
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -35,47 +23,51 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         Scaffold(
           backgroundColor: Colors.transparent,
           appBar: AppBar(
-            title: Center(child: 
-              Text(
-                "Porra DAM", 
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
-              )
+            title: const Center(
+              child: Text(
+                "Porra DAM",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
             backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
             elevation: 0,
             leading: IconButton(
               icon: const Icon(Icons.menu),
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => context.go('/'),
             ),
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 16),
-                child: Center(child: CajaPuntos(puntos: usuarioActual.puntos)),
+                child: Center(
+                  child: FutureBuilder<void>(
+                    future: datosCargados,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const SizedBox.shrink();
+                      }
+                      return Consumer(
+                        builder: (context, ref, _) =>
+                            CajaPuntos(puntos: ref.watch(puntosTotalesProvider)),
+                      );
+                    },
+                  ),
+                ),
               ),
             ],
           ),
-          body: _pantallas[_indiceSeleccionado],
+          body: child,
           bottomNavigationBar: BottomNavigationBar(
             backgroundColor: Colors.white,
             elevation: 0,
-            currentIndex: _indiceSeleccionado,
-            onTap: _cambiar,
-            items: [
+            currentIndex: indice,
+            onTap: (i) => context.go(_rutas[i]),
+            items: const [
+              BottomNavigationBarItem(icon: Icon(Icons.star), label: "Jornada"),
               BottomNavigationBarItem(
-                icon: Icon(Icons.star),
-                label: "Jornada",
-              ),
+                  icon: Icon(Icons.workspace_premium), label: "Resultados"),
               BottomNavigationBarItem(
-                icon: Icon(Icons.workspace_premium),
-                label: "Resultados",
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.leaderboard),
-                label: "Clasificación",
-              )
+                  icon: Icon(Icons.leaderboard), label: "Clasificación"),
             ],
           ),
         ),

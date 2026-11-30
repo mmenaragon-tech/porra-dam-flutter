@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:porra_dam/data/resultado_data.dart';
-import 'package:porra_dam/data/partidos_data.dart';
-import 'package:porra_dam/data/equipo_data.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:porra_dam/data/partido.dart';
+import 'package:porra_dam/data/equipo.dart';
+import 'package:porra_dam/features/jornada/pronosticos_provider.dart';
+import 'package:porra_dam/features/resultados/puntos_provider.dart';
 
 class TarjetaEquipo extends StatelessWidget {
   final Equipo equipo;
@@ -33,7 +35,7 @@ class TarjetaPartido extends StatelessWidget {
   final Partido partido;
   const TarjetaPartido({super.key, required this.partido});
 
-  Widget _fila(Equipo equipo, int goles) {
+  Widget _fila(Equipo equipo, int? goles) {
     return Row(
       children: [
         Expanded(child: TarjetaEquipo(equipo: equipo)),
@@ -57,19 +59,18 @@ class TarjetaPartido extends StatelessWidget {
   }
 }
 
-class TarjetaResultado extends StatelessWidget {
-  final Resultado resultado;
-  const TarjetaResultado({super.key, required this.resultado});
+class TarjetaResultado extends ConsumerWidget {
+  final Partido partido;
+  const TarjetaResultado({super.key, required this.partido});
 
   @override
-  Widget build(BuildContext context) {
-    final puntos = resultado.puntos;
-    final porra = resultado.porra;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final porra = ref.watch(pronosticosProvider.select((m) => m[partido.id]));
+    final puntos = puntosDe(porra, partido);
 
     final Color fondo;
     final Color texto;
     if (porra == null) {
-      // Sin porra: neutro, para no confundirlo con un fallo
       fondo = Colors.grey.shade200;
       texto = Colors.black54;
     } else if (puntos == 0) {
@@ -96,7 +97,7 @@ class TarjetaResultado extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TarjetaPartido(partido: resultado.partido),
+                TarjetaPartido(partido: partido),
                 const SizedBox(height: 8),
                 Container(
                   padding:

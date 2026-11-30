@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:porra_dam/data/resultado_data.dart';
+import 'package:porra_dam/data/jornada.dart';
 import 'package:porra_dam/features/resultados/tarjeta_resultado.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:porra_dam/features/jornada/pronosticos_provider.dart';
+import 'package:porra_dam/features/resultados/puntos_provider.dart';
 
-class PantallaResultados extends StatelessWidget {
+class PantallaResultados extends ConsumerWidget {
   const PantallaResultados({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final total = resultados.fold<int>(0, (suma, r) => suma + r.puntos);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Jornada jornada = jornadas[0];
+    final pronosticos = ref.watch(pronosticosProvider);
+    final totalJornada = jornada.partidos.fold<int>(
+      0,
+      (suma, p) => suma + puntosDe(pronosticos[p.id], p),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        
         Expanded(
           child: Container(
             clipBehavior: Clip.antiAlias,
@@ -26,14 +33,14 @@ class PantallaResultados extends StatelessWidget {
                 Expanded(
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    itemCount: resultados.length,
+                    itemCount: jornada.partidos.length,
                     separatorBuilder: (_, __) =>
                         Divider(height: 1, color: Colors.grey.shade200),
                     itemBuilder: (_, i) =>
-                        TarjetaResultado(resultado: resultados[i]),
+                        TarjetaResultado(partido: jornada.partidos[i]),
                   ),
                 ),
-                TotalJornada(puntos: total),
+                TotalJornada(puntos: totalJornada),
               ],
             ),
           ),
